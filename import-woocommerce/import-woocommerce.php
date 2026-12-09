@@ -11,7 +11,7 @@
  * @wordpress-plugin
  * Plugin Name: Import Woocommerce
  * Description: Import your WordPress Post, Page and Simple WooCommerce Product with Import Woocommerce. 
- * Version: 3.1
+ * Version: 3.1.1
  * Text Domain: import-woocommerce
  * Domain Path: /languages
  * Author: smackcoders
@@ -53,7 +53,7 @@ class WooComCSVHandler extends ImportHelpers {
 	private static $instance = null;
 	private static $install = null,$plugin_instance=null ;
 
-	public $version = '3.1';
+	public $version = '3.1.1';
 
 	public function __construct(){ 	
 		add_action('wp_ajax_DeactivateMailwoocommerce',array(__CLASS__,'deactivate_mail_woocommerce'));
@@ -86,14 +86,18 @@ class WooComCSVHandler extends ImportHelpers {
 		}
 		}
 	public static function deactivate_mail_woocommerce(){
-		// check_ajax_referer('smack-ultimate-csv-importer', 'securekey');
+		check_ajax_referer('smack-ultimate-csv-importer', 'securekey');
+
+		if ( ! current_user_can('manage_options') ) {
+			wp_die( -1, 403 );
+		}
+
 		$headers= array( "Content-type: text/html; charset=UTF-8");
 		$to = 'support@smackcoders.com';
 		$subject = 'Reason for csv import woocommerce addon plugin deactivation';
-		$message = sanitize_text_field($_REQUEST["reason"]);
+		$message = isset( $_REQUEST["reason"] ) ? sanitize_text_field( wp_unslash( $_REQUEST["reason"] ) ) : '';
 		$urlparts = parse_url(home_url());
-		$domain_name = $urlparts['host'];
-
+		$domain_name = isset( $urlparts['host'] ) ? $urlparts['host'] : '';
 		if ($domain_name == 'localhost')
 		{
 			$headers = 'From: Wordpress<wordpress@mysite.com>';

@@ -1,11 +1,11 @@
 === Import WooCommerce Suite for Products, Orders, Coupons, Reviews, and Customers | WP Ultimate CSV Importer ===
 Contributors: smackcoders, premairuthayarajan
 Donate link: https://www.paypal.me/smackcoders
-Tags: woocommerce csv import, woocommerce product import, import woocommerce products, woocommerce xml import, import woocommerce orders, import woocommerce customers, bulk import woocommerce, woocommerce order import, woocommerce customer import, product import, import products, woocommerce, csv importer, woocommerce csv importer, import woocommerce coupons, import woocommerce reviews, import woocommerce suite
+Tags: Tags: woocommerce, woocommerce csv import, woocommerce product import, woocommerce order import, woocommerce customer import
 Requires at least: 5.0
 Tested up to: 7.0
-Stable tag: 3.1
-Version: 3.1
+Stable tag: 3.1.1
+Version: 3.1.1
 Requires PHP: 7.4
 Author: smackcoders
 Plugin URI: https://wordpress.org/plugins/import-woocommerce/
@@ -79,6 +79,7 @@ Import **products, orders, coupons, customers, and reviews** from CSV, XML, or E
 * All-in-One SEO
 * Polylang for WooCommerce
 * YITH WooCommerce Order & Shipment Tracking
+More integrations in [WP Ultimate CSV Importer Pro](https://www.smackcoders.com/wp-ultimate-csv-importer-pro.html?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce).
 
 = The WP Ultimate CSV Importer Ecosystem =
 
@@ -86,7 +87,7 @@ This add-on works as part of a complete data management suite for WordPress and 
 
 * **[WP Ultimate CSV Importer & Exporter](https://wordpress.org/plugins/wp-ultimate-csv-importer/)** (Free, required) — The core plugin for importing posts, pages, custom post types, and more from CSV, XML, and Excel files.
 * **Import WooCommerce Suite** (This plugin) — Extends the core plugin to support all WooCommerce data types: products, orders, coupons, customers, and reviews.
-* **[Import Users Add-on](https://wordpress.org/plugins/import-users-from-csv-with-meta/)** — Import WordPress users and user meta from CSV files.
+* **[Import Users Add-on](https://wordpress.org/plugins/import-users/)** — Import WordPress users and user meta from CSV files.
 * **[WP Ultimate Exporter](https://wordpress.org/plugins/wp-ultimate-exporter)** — Export WooCommerce products, orders, customers, and other WordPress data to CSV or XML files.
 
 Install just what your workflow needs, or use all four together for a complete import/export solution.
@@ -125,7 +126,7 @@ Watch our WooCommerce CSV Import Tutorial on YouTube: [YouTube](https://www.yout
 * Click "Import Now."
 * Monitor progress in the real-time import log (web and admin view).
 
-= Upgrade to WP Ultimate CSV Importer PRO =
+= Upgrade to [WP Ultimate CSV Importer PRO](https://www.smackcoders.com/wp-ultimate-csv-importer-pro.html?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce) =
 
 The PRO version gives you significantly more control and automation:
 
@@ -140,11 +141,25 @@ The PRO version gives you significantly more control and automation:
 [Buy Now](https://www.smackcoders.com/wp-ultimate-csv-importer-pro.html?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce)
 
 = Helpful Links =
-* [PRO Trial](https://trial.smackcoders.com/?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce)
-* [Try Free Plugin with our Demo](https://demo.smackcoders.com/wp-ultimate-csv-importer/wp-admin?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce)
+* [WP Ultimate CSV Importer PRO Free Trial](https://trial.smackcoders.com/?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce)
 * [Support](https://www.smackcoders.com/support.html?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce) or [Email Us](mailto:support@smackcoders.com)
 * [Blog](https://www.smackcoders.com/blog.html?utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce)
 * [YouTube Tutorial](https://www.youtube.com/watch?v=b3Ix0WB3Bwg&feature=youtu.be&utm_source=wordpress_org&utm_medium=readme&utm_campaign=import_woocommerce)
+
+= Other Useful Plugins & Addons By Smackcoders =
+
+1. [W2S Sync](https://wordpress.org/plugins/w2s-sync/) - Sync products, orders, customers, and stock between WooCommerce and Shopify, manually or on a schedule.
+
+2. [Email Template Builder](https://wordpress.org/plugins/email-customizer-woocommerce/) - A drag-and-drop editor to redesign WooCommerce transactional emails without writing code.
+
+3. [Smackcoders Pulse Analytics](https://wordpress.org/plugins/smackcoders-pulse-analytics-for-woocommerce/) - Google Analytics 4 reports, form conversion, and link tracking inside your WordPress dashboard.
+
+4. [MailPilot](https://wordpress.org/plugins/smackcoders-mailpilot/) - An SMTP and email API plugin with an email log and test tools to make sure your WordPress emails get delivered.
+
+5. [Lead Form Data Collection to CRM](https://wordpress.org/plugins/wp-leads-builder-any-crm/) - Capture your web form submissions as leads or contacts in your CRM. For the CRMs below, install the matching add-on and keep both the parent plugin and the CRM add-on activated.
+
+Visit for more plugins developed by Smackcoders [here](https://profiles.wordpress.org/smackcoders/).
+
 
 == Installation ==
 
@@ -207,6 +222,11 @@ The Import button is active only after a file has been successfully uploaded. If
 This plugin handles imports only. To export WooCommerce products, orders, customers, or other data, install the free [WP Ultimate Exporter](https://wordpress.org/plugins/wp-ultimate-exporter) add-on.
 
 == Changelog ==
+
+= 3.1.1 =
+Security: Strengthened the plugin deactivation feedback AJAX handler with CSRF nonce verification, capability checks, and input sanitization.
+Fixed: Preserved existing customer details, customer notes, and billing/shipping address data when updating WooCommerce orders with empty or unmapped CSV fields.
+Improved: Enhanced order import error handling to safely skip rows that fail WooCommerce data validation and maintain accurate import logs and counters.
 
 = 3.1 =
 * Fixed: The import directory is no longer created world-writable (0777); it now uses standard 0755 permissions.
@@ -427,9 +447,6 @@ Resolved: An issue with WooCommerce Stock Status.
 
 == Upgrade Notice ==
 
-= 3.1 =
-Security update: import directories are no longer world-writable. Update alongside WP Ultimate CSV Importer 9.2. Recommended for all users.
+= 3.1.1 =
 
-= 3.0 =
-Upgrade WP Ultimate CSV Importer Free and its add-on Import WooCommerce to enjoy new WooCommerce import capabilities and for a security hardening.
-
+This update includes important security enhancements to the plugin deactivation feedback handler, improved order data preservation to prevent existing customer details, notes, and billing/shipping addresses from being overwritten by empty or unmapped CSV fields, and better validation error handling to safely skip invalid order rows while maintaining accurate import logs and counters. We recommend updating to version 3.1.1 for these security and reliability improvements.

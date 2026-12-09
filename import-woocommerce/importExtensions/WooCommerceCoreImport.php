@@ -169,149 +169,177 @@ class WooCommerceCoreImport extends ImportHelpers
 			$this->update_import_log_count( $log_table_name, 'skipped', $skipped_count, $unikey_name, $unikey );
 			return array('MODE' => $mode);
 		}
-		$order_meta_data = is_array($order_meta_data) ? $order_meta_data : array();
-		$item_name = isset($order_meta_data['item_name']) ? $order_meta_data['item_name'] : '';
-		$item_qty = isset($order_meta_data['item_qty']) ? $order_meta_data['item_qty'] : '';
-		$products = ($item_name !== '' && $item_name !== null) ? array_map('trim', explode(',', (string) $item_name)) : array();
-		$quantities = ($item_qty !== '' && $item_qty !== null) ? array_map('trim', explode(',', (string) $item_qty)) : array();
+		try {
+			$order_meta_data = is_array($order_meta_data) ? $order_meta_data : array();
+			$item_name = isset($order_meta_data['item_name']) ? $order_meta_data['item_name'] : '';
+			$item_qty = isset($order_meta_data['item_qty']) ? $order_meta_data['item_qty'] : '';
+			$products = ($item_name !== '' && $item_name !== null) ? array_map('trim', explode(',', (string) $item_name)) : array();
+			$quantities = ($item_qty !== '' && $item_qty !== null) ? array_map('trim', explode(',', (string) $item_qty)) : array();
 
-		if ($run_insert) {
-			$product_ids = $this->resolve_order_product_ids($products);
-			for ($i = 0; $i < count($product_ids); $i++) {
-				$my_product = wc_get_product($product_ids[$i]);
-				if (empty($my_product)) {
-					continue;
-				}
-				if ($my_product->is_type('variable')) {
-					$variations = $my_product->get_children();
-					for ($j = 0; $j < count($variations); $j++) {
-						$quantity  = isset($quantities[$j]) && $quantities[$j] !== '' ? $quantities[$j] : 1;
-						$variation = !empty($variations[$j]) ? wc_get_product($variations[$j]) : false;
-						if (!empty($variation) && $variation->exists()) {
-							$order->add_product($variation, $quantity);
-						}
+			if ($run_insert) {
+				$product_ids = $this->resolve_order_product_ids($products);
+				for ($i = 0; $i < count($product_ids); $i++) {
+					$my_product = wc_get_product($product_ids[$i]);
+					if (empty($my_product)) {
+						continue;
 					}
-				} else {
-					$quantity = isset($quantities[$i]) && $quantities[$i] !== '' ? $quantities[$i] : 1;
-					$order->add_product($my_product, $quantity);
+					if ($my_product->is_type('variable')) {
+						$variations = $my_product->get_children();
+						for ($j = 0; $j < count($variations); $j++) {
+							$quantity  = isset($quantities[$j]) && $quantities[$j] !== '' ? $quantities[$j] : 1;
+							$variation = !empty($variations[$j]) ? wc_get_product($variations[$j]) : false;
+							if (!empty($variation) && $variation->exists()) {
+								$order->add_product($variation, $quantity);
+							}
+						}
+					} else {
+						$quantity = isset($quantities[$i]) && $quantities[$i] !== '' ? $quantities[$i] : 1;
+						$order->add_product($my_product, $quantity);
+					}
+				}
+				$this->apply_mapped_line_item_totals($order, $order_meta_data);
+				$this->apply_mapped_fee_items($order, $order_meta_data);
+				$this->apply_mapped_shipping_items($order, $order_meta_data);
+			}
+
+			// Set customer information
+			$customer_user = isset($order_meta_data['customer_user']) ? $order_meta_data['customer_user'] : '';
+			if (is_numeric($customer_user)) {
+				$customer_user_id = absint($customer_user);
+			} elseif (!empty($customer_user)) {
+				$email = $customer_user;
+				$customer_user_id = absint($wpdb->get_var($wpdb->prepare(
+					"SELECT ID FROM {$wpdb->prefix}users WHERE user_email = %s",
+					$email
+				)));
+			} else {
+				$customer_user_id = 0;
+			}
+			$customer_note = isset($data_array['customer_note']) ? $data_array['customer_note'] : '';
+			// On update, unmapped or empty CSV values must not wipe the existing order data.
+			$set_customer_note = $run_insert || $customer_note !== '';
+
+			// Replace with the customer's user ID
+			if ($run_insert || $customer_user !== '') {
+				$order->set_customer_id($customer_user_id);
+			}
+			$billing_first_name = isset($order_meta_data['billing_first_name']) ? $order_meta_data['billing_first_name'] : '';
+			$billing_last_name = isset($order_meta_data['billing_last_name']) ? $order_meta_data['billing_last_name'] : '';
+			$billing_company = isset($order_meta_data['billing_company']) ? $order_meta_data['billing_company'] : '';
+			$billing_address_1 = isset($order_meta_data['billing_address_1']) ? $order_meta_data['billing_address_1'] : '';
+			$billing_address_2 = isset($order_meta_data['billing_address_2']) ? $order_meta_data['billing_address_2'] : '';
+			$billing_city = isset($order_meta_data['billing_city']) ? $order_meta_data['billing_city'] : '';
+			$billing_postcode = isset($order_meta_data['billing_postcode']) ? $order_meta_data['billing_postcode'] : '';
+			$billing_country = isset($order_meta_data['billing_country']) ? $order_meta_data['billing_country'] : '';
+			$billing_phone = isset($order_meta_data['billing_phone']) ? $order_meta_data['billing_phone'] : '';
+			$billing_email = isset($order_meta_data['billing_email']) ? $order_meta_data['billing_email'] : '';
+			$billing_state = isset($order_meta_data['billing_state']) ? $order_meta_data['billing_state'] : '';
+			$shipping_first_name = isset($order_meta_data['shipping_first_name']) ? $order_meta_data['shipping_first_name'] : '';
+			$shipping_last_name = isset($order_meta_data['shipping_last_name']) ? $order_meta_data['shipping_last_name'] : '';
+			$shipping_company = isset($order_meta_data['shipping_company']) ? $order_meta_data['shipping_company'] : '';
+			$shipping_address_1 = isset($order_meta_data['shipping_address_1']) ? $order_meta_data['shipping_address_1'] : '';
+			$shipping_address_2 = isset($order_meta_data['shipping_address_2']) ? $order_meta_data['shipping_address_2'] : '';
+			$shipping_city = isset($order_meta_data['shipping_city']) ? $order_meta_data['shipping_city'] : '';
+			$shipping_postcode = isset($order_meta_data['shipping_postcode']) ? $order_meta_data['shipping_postcode'] : '';
+			$shipping_country = isset($order_meta_data['shipping_country']) ? $order_meta_data['shipping_country'] : '';
+			$shipping_phone = isset($order_meta_data['shipping_phone']) ? $order_meta_data['shipping_phone'] : '';
+			$shipping_email = isset($order_meta_data['shipping_email']) ? $order_meta_data['shipping_email'] : '';
+			$shipping_state = isset($order_meta_data['shipping_state']) ? $order_meta_data['shipping_state'] : '';
+
+			// Set billing and shipping address (replace with actual details)
+			$billing_address = array(
+				'first_name' => $billing_first_name,
+				'last_name'  => $billing_last_name,
+				'address_1'  => $billing_address_1,
+				'address_2'  => $billing_address_2,
+				'city'       => $billing_city,
+				'state'      => $billing_state,
+				'postcode'   => $billing_postcode,
+				'country'    => $billing_country,
+				'email'      => $billing_email,
+				'phone'      => $billing_phone,
+				'company' => $billing_company
+			);
+			$shipping_address = array(
+				'first_name' => $shipping_first_name,
+				'last_name'  => $shipping_last_name,
+				'address_1'  => $shipping_address_1,
+				'address_2'  => $shipping_address_2,
+				'city'       => $shipping_city,
+				'state'      => $shipping_state,
+				'postcode'   => $shipping_postcode,
+				'country'    => $shipping_country,
+				'email'      => $shipping_email,
+				'phone'      => $shipping_phone,
+				'company' => $shipping_company
+			);
+			if ($run_update) {
+				$not_empty = function ($value) {
+					return $value !== '' && $value !== null;
+				};
+				$billing_address = array_filter($billing_address, $not_empty);
+				$shipping_address = array_filter($shipping_address, $not_empty);
+			}
+			$order->set_address($billing_address, 'billing');
+			$order->set_address($shipping_address, 'shipping');
+
+			$payment_method = isset($order_meta_data['payment_method']) ? $order_meta_data['payment_method'] : '';
+			$order_currency = isset($order_meta_data['order_currency']) ? $order_meta_data['order_currency'] : '';
+
+			if ($payment_method !== '') {
+				$order->set_payment_method($payment_method);
+			}
+			if ($set_customer_note) {
+				$order->set_customer_note($customer_note);
+			}
+			if ($order_currency !== '') {
+				$order->set_currency($order_currency);
+			}
+
+			$order->calculate_totals(false);
+			$this->apply_mapped_order_financial_fields($order, $order_meta_data);
+
+			$ywot_keys = array(
+				'ywot_tracking_code',
+				'ywot_tracking_postcode',
+				'ywot_carrier_id',
+				'ywot_pick_up_date',
+				'ywot_estimated_delivery_date',
+				'ywot_picked_up',
+			);
+			foreach ($ywot_keys as $ywot_key) {
+				if (isset($order_meta_data[$ywot_key]) && $order_meta_data[$ywot_key] !== '') {
+					$order->update_meta_data($ywot_key, $order_meta_data[$ywot_key]);
 				}
 			}
-			$this->apply_mapped_line_item_totals($order, $order_meta_data);
-			$this->apply_mapped_fee_items($order, $order_meta_data);
-			$this->apply_mapped_shipping_items($order, $order_meta_data);
-		}
-
-		// Set customer information
-		$customer_user = isset($order_meta_data['customer_user']) ? $order_meta_data['customer_user'] : '';
-		if (is_numeric($customer_user)) {
-			$customer_user_id = absint($customer_user);
-		} elseif (!empty($customer_user)) {
-			$email = $customer_user;
-			$customer_user_id = absint($wpdb->get_var($wpdb->prepare(
-				"SELECT ID FROM {$wpdb->prefix}users WHERE user_email = %s",
-				$email
-			)));
-		} else {
-			$customer_user_id = 0;
-		}
-		$customer_note = isset($data_array['customer_note']) ? $data_array['customer_note'] : '';
-
-		// Replace with the customer's user ID
-		$order->set_customer_id($customer_user_id);
-		$billing_first_name = isset($order_meta_data['billing_first_name']) ? $order_meta_data['billing_first_name'] : '';
-		$billing_last_name = isset($order_meta_data['billing_last_name']) ? $order_meta_data['billing_last_name'] : '';
-		$billing_company = isset($order_meta_data['billing_company']) ? $order_meta_data['billing_company'] : '';
-		$billing_address_1 = isset($order_meta_data['billing_address_1']) ? $order_meta_data['billing_address_1'] : '';
-		$billing_address_2 = isset($order_meta_data['billing_address_2']) ? $order_meta_data['billing_address_2'] : '';
-		$billing_city = isset($order_meta_data['billing_city']) ? $order_meta_data['billing_city'] : '';
-		$billing_postcode = isset($order_meta_data['billing_postcode']) ? $order_meta_data['billing_postcode'] : '';
-		$billing_country = isset($order_meta_data['billing_country']) ? $order_meta_data['billing_country'] : '';
-		$billing_phone = isset($order_meta_data['billing_phone']) ? $order_meta_data['billing_phone'] : '';
-		$billing_email = isset($order_meta_data['billing_email']) ? $order_meta_data['billing_email'] : '';
-		$billing_state = isset($order_meta_data['billing_state']) ? $order_meta_data['billing_state'] : '';
-		$shipping_first_name = isset($order_meta_data['shipping_first_name']) ? $order_meta_data['shipping_first_name'] : '';
-		$shipping_last_name = isset($order_meta_data['shipping_last_name']) ? $order_meta_data['shipping_last_name'] : '';
-		$shipping_company = isset($order_meta_data['shipping_company']) ? $order_meta_data['shipping_company'] : '';
-		$shipping_address_1 = isset($order_meta_data['shipping_address_1']) ? $order_meta_data['shipping_address_1'] : '';
-		$shipping_address_2 = isset($order_meta_data['shipping_address_2']) ? $order_meta_data['shipping_address_2'] : '';
-		$shipping_city = isset($order_meta_data['shipping_city']) ? $order_meta_data['shipping_city'] : '';
-		$shipping_postcode = isset($order_meta_data['shipping_postcode']) ? $order_meta_data['shipping_postcode'] : '';
-		$shipping_country = isset($order_meta_data['shipping_country']) ? $order_meta_data['shipping_country'] : '';
-		$shipping_phone = isset($order_meta_data['shipping_phone']) ? $order_meta_data['shipping_phone'] : '';
-		$shipping_email = isset($order_meta_data['shipping_email']) ? $order_meta_data['shipping_email'] : '';
-		$shipping_state = isset($order_meta_data['shipping_state']) ? $order_meta_data['shipping_state'] : '';
-
-		// Set billing and shipping address (replace with actual details)
-		$billing_address = array(
-			'first_name' => $billing_first_name,
-			'last_name'  => $billing_last_name,
-			'address_1'  => $billing_address_1,
-			'address_2'  => $billing_address_2,
-			'city'       => $billing_city,
-			'state'      => $billing_state,
-			'postcode'   => $billing_postcode,
-			'country'    => $billing_country,
-			'email'      => $billing_email,
-			'phone'      => $billing_phone,
-			'company' => $billing_company
-		);
-		$shipping_address = array(
-			'first_name' => $shipping_first_name,
-			'last_name'  => $shipping_last_name,
-			'address_1'  => $shipping_address_1,
-			'address_2'  => $shipping_address_2,
-			'city'       => $shipping_city,
-			'state'      => $shipping_state,
-			'postcode'   => $shipping_postcode,
-			'country'    => $shipping_country,
-			'email'      => $shipping_email,
-			'phone'      => $shipping_phone,
-			'company' => $shipping_company
-		);
-		$order->set_address($billing_address, 'billing');
-		$order->set_address($shipping_address, 'shipping');
-
-		$payment_method = isset($order_meta_data['payment_method']) ? $order_meta_data['payment_method'] : '';
-		$order_currency = isset($order_meta_data['order_currency']) ? $order_meta_data['order_currency'] : '';
-
-		if ($payment_method !== '') {
-			$order->set_payment_method($payment_method);
-		}
-		$order->set_customer_note($customer_note);
-		if ($order_currency !== '') {
-			$order->set_currency($order_currency);
-		}
-
-		$order->calculate_totals(false);
-		$this->apply_mapped_order_financial_fields($order, $order_meta_data);
-
-		$ywot_keys = array(
-			'ywot_tracking_code',
-			'ywot_tracking_postcode',
-			'ywot_carrier_id',
-			'ywot_pick_up_date',
-			'ywot_estimated_delivery_date',
-			'ywot_picked_up',
-		);
-		foreach ($ywot_keys as $ywot_key) {
-			if (isset($order_meta_data[$ywot_key]) && $order_meta_data[$ywot_key] !== '') {
-				$order->update_meta_data($ywot_key, $order_meta_data[$ywot_key]);
+			if (isset($order_meta_data['recorded_sales']) && $order_meta_data['recorded_sales'] !== '') {
+				$recorded = strtolower(trim((string) $order_meta_data['recorded_sales']));
+				$order->update_meta_data(
+					'_recorded_sales',
+					in_array($recorded, array('1', 'yes', 'true'), true) ? 'yes' : 'no'
+				);
 			}
-		}
-		if (isset($order_meta_data['recorded_sales']) && $order_meta_data['recorded_sales'] !== '') {
-			$recorded = strtolower(trim((string) $order_meta_data['recorded_sales']));
-			$order->update_meta_data(
-				'_recorded_sales',
-				in_array($recorded, array('1', 'yes', 'true'), true) ? 'yes' : 'no'
-			);
-		}
 
-		$parsed_order_date = $this->parse_order_date($data_array);
-		if ($parsed_order_date) {
-			$order->set_date_created($parsed_order_date);
-		}
+			$parsed_order_date = $this->parse_order_date($data_array);
+			if ($parsed_order_date) {
+				$order->set_date_created($parsed_order_date);
+			}
 
-		$order_id = $order->save();
+			$order_id = $order->save();
+		} catch (\WC_Data_Exception $e) {
+			// WooCommerce rejected a CSV value (e.g. invalid billing email, currency or item product ID): skip only this row.
+			if ($run_insert) {
+				$order->delete(true);
+				unset($core_instance->detailed_log[$line_number]['id'], $core_instance->detailed_log[$line_number]['adminLink']);
+				$this->update_import_log_count( $log_table_name, 'created', $created_count - 1, $unikey_name, $unikey );
+			} else {
+				$this->update_import_log_count( $log_table_name, 'updated', $updated_count - 1, $unikey_name, $unikey );
+			}
+			$core_instance->detailed_log[$line_number]['Message'] = 'Skipped. ' . $e->getMessage();
+			$core_instance->detailed_log[$line_number]['state'] = 'Skipped';
+			$this->update_import_log_count( $log_table_name, 'skipped', $skipped_count, $unikey_name, $unikey );
+			return array('MODE' => $mode, 'ERROR_MSG' => $e->getMessage());
+		}
 
 		if ($parsed_order_date && $order_id) {
 			$wpdb->update(
@@ -336,13 +364,15 @@ class WooCommerceCoreImport extends ImportHelpers
 				$wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}posts SET post_status = %s WHERE ID = %d", $order_status, absint($order_id)));
 			}
 		}
-		$wpdb->update(
-			$wpdb->prefix . 'posts',
-			array(
-				'post_excerpt' => $customer_note,
-			),
-			array('id' => $order_id)
-		);
+		if ($set_customer_note) {
+			$wpdb->update(
+				$wpdb->prefix . 'posts',
+				array(
+					'post_excerpt' => $customer_note,
+				),
+				array('id' => $order_id)
+			);
+		}
 		$returnArr['ID'] = $order_id;
 		$returnArr['MODE'] = $mode_of_affect;
 		return $returnArr;
