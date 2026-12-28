@@ -174,7 +174,7 @@ class WooCommerceCustomerImport extends ImportHelpers
 
 		if ( ! empty ( $metaData ) ) {
 			foreach ( $metaData as $meta_key => $meta_value ) {
-				update_user_meta( $retID, $meta_key, $meta_value );
+				update_user_meta( $retID, $meta_key, wp_slash( $meta_value ) ); // WP unslashes meta; keep CSV backslashes
 
 				//filter for modifying user metadata after import
 				apply_filters('smack_csv_modify_metadata_filter', $retID, $meta_key, $meta_value);
@@ -249,9 +249,9 @@ class WooCommerceCustomerImport extends ImportHelpers
 		global $wpdb, $core_instance;
 		unset($data_array['ID']);
 		$send_password = $this->prepare_user_credentials($data_array);
-		$retID = wp_insert_user($data_array);
+		$retID = wp_insert_user(wp_slash($data_array)); // wp_insert_user() expects slashed data
 		if (!is_wp_error($retID)) {
-			update_user_meta($retID, 'sendPassword', $send_password);
+			update_user_meta($retID, 'sendPassword', wp_slash($send_password));
 			if (!empty($data_array['user_pass'])) {
 				$wpdb->update(
 					$wpdb->users,
@@ -295,7 +295,7 @@ class WooCommerceCustomerImport extends ImportHelpers
 		} else {
 			unset($update_data['user_pass']);
 		}
-		$retID = wp_update_user($update_data);
+		$retID = wp_update_user(wp_slash($update_data)); // wp_update_user() expects slashed data
 		if (is_wp_error($retID)) {
 			return false;
 		}

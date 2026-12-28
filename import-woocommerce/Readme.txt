@@ -4,8 +4,8 @@ Donate link: https://www.paypal.me/smackcoders
 Tags: Tags: woocommerce, woocommerce csv import, woocommerce product import, woocommerce order import, woocommerce customer import
 Requires at least: 5.0
 Tested up to: 7.0
-Stable tag: 3.1.1
-Version: 3.1.1
+Stable tag: 3.1.2
+Version: 3.1.2
 Requires PHP: 7.4
 Author: smackcoders
 Plugin URI: https://wordpress.org/plugins/import-woocommerce/
@@ -222,6 +222,9 @@ The Import button is active only after a file has been successfully uploaded. If
 This plugin handles imports only. To export WooCommerce products, orders, customers, or other data, install the free [WP Ultimate Exporter](https://wordpress.org/plugins/wp-ultimate-exporter) add-on.
 
 == Changelog ==
+
+= 3.1.2 =
+* Fixed: Preserved backslashes in WooCommerce customer fields and user meta during CSV import by properly slashing data passed to WordPress user and meta APIs, preventing escape mismatches between export and import.
 
 = 3.1.1 =
 Security: Strengthened the plugin deactivation feedback AJAX handler with CSRF nonce verification, capability checks, and input sanitization.
@@ -447,6 +450,6 @@ Resolved: An issue with WooCommerce Stock Status.
 
 == Upgrade Notice ==
 
-= 3.1.1 =
+= 3.1.2 =
 
-This update includes important security enhancements to the plugin deactivation feedback handler, improved order data preservation to prevent existing customer details, notes, and billing/shipping addresses from being overwritten by empty or unmapped CSV fields, and better validation error handling to safely skip invalid order rows while maintaining accurate import logs and counters. We recommend updating to version 3.1.1 for these security and reliability improvements.
+Fixed CSV escape mismatch during WooCommerce customer import so backslashes in customer fields and user metadata are preserved accurately. Recommended for all users.
